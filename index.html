@@ -906,10 +906,11 @@ document.body.classList.toggle('as', !/[?&]gaya=asal\b/.test(location.search)); 
     const norm = s => String(s == null ? '' : s).toLowerCase();
     const gredC = m => ((T.cfg.gred || []).find(g => m >= g[0]) || [0, '-'])[1];
     const wa = x => {
-      if ((x.status !== 'Belum Bayar' && x.status !== 'Separa') || !x.telefon) return '';
+      if ((x.status !== 'Belum Bayar' && x.status !== 'Separa')) return '';
       let n = String(x.telefon).replace(/\D/g, ''); if (n[0] === '0') n = '6' + n;
-      const m = `Assalamualaikum. Peringatan ${x.program === 'Tahunan' ? 'yuran tahunan ' + x.tahun : 'yuran ' + x.program + ' ' + M[x.bulan - 1] + ' ' + x.tahun} bagi ${x.pelajar} (baki ${RM(x.baki ?? baki(x))}, tarikh akhir ${x.akhir}). Sila jelaskan melalui portal. Terima kasih. - ${T.cfg.org}`;
-      return `<a class="p" style="text-decoration:none;font-size:13px;padding:4px 8px" href="https://wa.me/${n}?text=${encodeURIComponent(m)}" target="_blank" rel="noopener">WhatsApp</a>`;
+      if (n.length < 10) n = ''; // tiada nombor sah: WhatsApp minta pilih kenalan
+      const m = `Assalamualaikum. Peringatan ${x.program === 'Tahunan' ? 'yuran tahunan ' + x.tahun : 'yuran ' + x.program + ' ' + M[x.bulan - 1] + ' ' + x.tahun} bagi ${x.pelajar} (baki ${RM(x.baki ?? baki(x))}, tarikh akhir ${x.akhir}). Sila jelaskan melalui portal: ${location.origin + location.pathname} . Terima kasih. - ${T.cfg.org}`;
+      return `<a class="p" style="text-decoration:none;font-size:13px;padding:4px 8px" href="https://wa.me/${n}?text=${encodeURIComponent(m)}" target="_blank" rel="noopener">${n ? 'WhatsApp Penjaga' : 'WhatsApp (pilih kenalan)'}</a>`;
     };
     /* Graf SVG ringkas (tiada pustaka luar) */
     const chart = (t, p, mx) => {
@@ -944,7 +945,7 @@ document.body.classList.toggle('as', !/[?&]gaya=asal\b/.test(location.search)); 
     const bilKad = r => {
       const c = T.cfg || {}, bi = bankInfo(c.bank), due = r.filter(x => x.status === 'Belum Bayar' || x.status === 'Separa'), tot = due.reduce((s, x) => s + baki(x), 0);
       const jad = bi.akaun ? `<tr><th>Bank</th><td>${esc(bi.bank)}</td></tr><tr><th>No. Akaun</th><td><span class="nak">${esc(bi.akaun)}</span><button type="button" data-a="salin" data-v="${esc(bi.akaun)}">Salin</button></td></tr><tr><th>Nama Akaun</th><td>${esc(bi.nama)}</td></tr>` : `<tr><th>Akaun</th><td>${esc(bi.asal)}</td></tr>`;
-      const cara = `<section class="ypm"><h3>Maklumat Pembayaran Yuran</h3><div class="ypb"><table class="ypt">${jad}</table>${c.qr ? `<img class="qr" src="${esc(c.qr)}" alt="DuitNow QR">` : ''}
+      const cara = `<section class="ypm"><h3>Maklumat Pembayaran Yuran</h3><div class="ypb">${bi.akaun ? `<table class="ypt">${jad}</table>` : ''}${c.qr ? `<img class="qr" src="${esc(c.qr)}" alt="DuitNow QR">` : ''}
         <h4>Cara Pembayaran</h4><ol><li><b>Prototaip:</b> jangan buat sebarang bayaran sebenar. Untuk mencuba, muat naik mana-mana fail contoh sebagai bukti.</li><li>Tekan <b>Bayar Sekarang</b>, pilih bayaran <b>sepenuhnya</b>, <b>sebahagian</b> atau tandakan ✅ <b>item</b> yang dibayar, kemudian muat naik bukti pindahan.</li><li>Resit rasmi dikeluarkan selepas pengesahan pentadbir.</li></ol></div>
         <footer>Bayaran <b>tunai</b> boleh diserahkan kepada guru kelas atau pentadbir.</footer></section>`;
       const sum = due.length ? `<p class="nt ysm"><span><b>Bil belum dijelaskan:</b> ${due.length}</span><span><b>Jumlah baki:</b> ${RM(tot)}</span></p>` : '';
@@ -2121,7 +2122,7 @@ document.body.classList.toggle('as', !/[?&]gaya=asal\b/.test(location.search)); 
       ld();
     };
     V.aging = async () => {
-      const r = await D('aging.list'), c = [['pelajar', 'Pelajar'], ['ibuBapa', 'Ibu Bapa'], ['program', 'Yuran', x => esc(x.program === 'Tahunan' ? 'Tahunan' : x.program)], ['bulan', 'Tempoh', tpm], ['baki', 'Baki', x => RM(x.baki ?? x.jumlah) + (x.status === 'Separa' ? '<br><small>separa</small>' : '')], ['hari', 'Lewat (hari)'], ['kat', 'Kategori', x => `<span class="c ${x.hari > 60 ? 'no' : 'wa'}">${x.kat}</span>`]];
+      const r = await D('aging.list'), c = [['pelajar', 'Pelajar'], ['ibuBapa', 'Penjaga', x => esc(x.ibuBapa || '-') + '<br><small>' + esc(x.telefon || 'tiada no. telefon') + '</small>'], ['program', 'Yuran', x => esc(x.program === 'Tahunan' ? 'Tahunan' : x.program)], ['bulan', 'Tempoh', tpm], ['baki', 'Baki', x => RM(x.baki ?? x.jumlah) + (x.status === 'Separa' ? '<br><small>separa</small>' : '')], ['hari', 'Lewat (hari)'], ['kat', 'Kategori', x => `<span class="c ${x.hari > 60 ? 'no' : 'wa'}">${x.kat}</span>`]];
       const t = ['1-30', '31-60', '61-90', '90+'].map(b => { const l = r.filter(x => x.kat === b); return [b, l.reduce((s, x) => s + (+(x.baki ?? x.jumlah) || 0), 0), l.length]; });
       $('#main').innerHTML = `<div class="bar"><h2>Laporan Umur Tunggakan</h2><button id="ax">CSV</button></div><div class="tiles">${t.map(x => `<div class="tile"><b>${RM(x[1])}</b><span>${x[0]} hari • ${x[2]} bil</span></div>`).join('')}</div>` + tbl(c, r, x => wa(x));
       $('#ax').onclick = () => csv('tunggakan', c.map(x => [x[0], x[1]]), r);
